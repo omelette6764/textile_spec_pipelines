@@ -46,6 +46,17 @@
 #   --sample-rate 30 \
 #   --out outputs/out_test_effortful_swallow_fail_6_23_26
 
+# cd /workspaces/textile_spec_pipelines
+# python3 scripts/process_effortful.py \
+#   --csv raw_data/"BTVIZ_2026-07-08_15_masako_fails.csv" \
+#         raw_data/"BTVIZ_2026-07-10_masako_fails_numbers_16_until_120.csv" \
+#   --denoise \
+#   --wavelet db2 \
+#   --level 3 \
+#   --zero-levels 1,2,3 \
+#   --sample-rate 30 \
+#   --out outputs/out_test_masako_swallow_fails
+
 
 # Options:
 #   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_clean
@@ -111,13 +122,38 @@ def swt_denoise_array(X, wavelet="db2", level=3, zero_levels=(1, 2, 3)):
     return Y
 
 
+def _finite_values(values):
+    arr = np.asarray(values, dtype=float)
+    return arr[np.isfinite(arr)]
+
+
+def _safe_nanmedian(values):
+    finite = _finite_values(values)
+    return float(np.median(finite)) if finite.size > 0 else np.nan
+
+
+def _safe_nanmean(values):
+    finite = _finite_values(values)
+    return float(np.mean(finite)) if finite.size > 0 else np.nan
+
+
+def _safe_nanstd(values):
+    finite = _finite_values(values)
+    return float(np.std(finite)) if finite.size > 0 else 0.0
+
+
+def _safe_nanmax(values):
+    finite = _finite_values(values)
+    return float(np.max(finite)) if finite.size > 0 else np.nan
+
+
 def normalize_percent(y):
     """Δ% = 100*(y - baseline)/baseline, baseline = median of first 10% or 20 samples."""
     n = len(y)
     if n == 0:
         return np.full(0, np.nan), np.nan
     b_len = max(20, int(0.1 * n))
-    b = float(np.nanmedian(y[:b_len]))
+    b = _safe_nanmedian(y[:b_len])
     if not np.isfinite(b) or b == 0:
         return np.full_like(y, np.nan, dtype=float), b
     return (y - b) / b * 100.0, b
@@ -153,16 +189,16 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
 
     # --- baseline and amplitude calculations ---
     b_len = max(20, int(0.1 * n))
-    baseline_pct = float(np.nanmedian(y_pct[:b_len]))
+    baseline_pct = _safe_nanmedian(y_pct[:b_len])
     yb = y_pct - baseline_pct
-    signal_std = np.nanstd(yb)
-    signal_rms = rms = np.sqrt(np.mean(yb**2))
-    signal_mean = np.mean(yb)
+    signal_std = _safe_nanstd(yb)
+    signal_mean = _safe_nanmean(yb)
+    signal_rms = np.sqrt(_safe_nanmean(yb**2)) if np.isfinite(signal_mean) else np.nan
 
-    if signal_mean != 0:
+    if np.isfinite(signal_mean) and signal_mean != 0:
         coeff_variation = signal_std / abs(signal_mean)
     else:
-        coeff_variation = np.nan    
+        coeff_variation = np.nan
 
     std = signal_std if np.isfinite(signal_std) else 0.0
 
@@ -202,8 +238,12 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
     )
 
     # --- amplitude and AUC overall (same definition as before) ---
-    amplitude_pct = float(np.nanmax(yb)) if np.isfinite(np.nanmax(yb)) else np.nan
-    t_peak_idx = int(np.nanargmax(yb)) if np.isfinite(amplitude_pct) else np.nan
+    amplitude_pct = _safe_nanmax(yb)
+    if np.isfinite(amplitude_pct):
+        finite_idx = np.where(np.isfinite(yb))[0]
+        t_peak_idx = int(finite_idx[np.argmax(yb[finite_idx])]) if finite_idx.size else np.nan
+    else:
+        t_peak_idx = np.nan
     auc_pct = float(np.nansum(np.maximum(yb, 0.0))) * dt  # %·s if dt in seconds
 
     # --- FWHM overall calculation (same as before) ---
@@ -657,30 +697,66 @@ def main():
                 np.min(channel_amplitudes)
             )
 
-            #adding more peak width feature extraction here:
-            from scipy.signal import peak_widths
+            # Add event-based width metrics for the mean signal.
+            b_len = max(20, int(0.1 * len(ymean_pct)))
+            baseline_pct = float(np.nanmedian(ymean_pct[:b_len])) if len(ymean_pct) > 0 else np.nan
+            yb = ymean_pct - baseline_pct
+            std = np.nanstd(yb) if np.isfinite(np.nanstd(yb)) else 0.0
 
-            results25 = peak_widths(
-                -yb if mode.startswith("trough") else yb,
-                events,
-                rel_height=0.75,
-            )
+            if mode == "troughs":
+                events, _ = find_peaks(
+                    -yb,
+                    height=std * 1.0,
+                    prominence=std * 2.0,
+                    distance=int(0.6 / dt) if dt > 0 else 3,
+                )
+            elif mode == "troughs_water":
+                events, _ = find_peaks(
+                    -yb,
+                    height=std * 0.4,
+                    prominence=std * 0.4,
+                    distance=int(0.4 / dt) if dt > 0 else 3,
+                )
+            else:
+                events, _ = find_peaks(
+                    yb,
+                    height=std * 0.25,
+                    prominence=std * 0.25,
+                    distance=int(0.6 / dt) if dt > 0 else 3,
+                )
 
-            results50 = peak_widths(
-                -yb if mode.startswith("trough") else yb,
-                events,
-                rel_height=0.50,
-            )
+            if len(events) > 0:
+                from scipy.signal import peak_widths
 
-            results75 = peak_widths(
-                -yb if mode.startswith("trough") else yb,
-                events,
-                rel_height=0.25,
-            )
+                results25 = peak_widths(
+                    -yb if mode.startswith("trough") else yb,
+                    events,
+                    rel_height=0.75,
+                )
 
-            width25 = np.mean(results25[0]) * dt
-            width50 = np.mean(results50[0]) * dt
-            width75 = np.mean(results75[0]) * dt
+                results50 = peak_widths(
+                    -yb if mode.startswith("trough") else yb,
+                    events,
+                    rel_height=0.50,
+                )
+
+                results75 = peak_widths(
+                    -yb if mode.startswith("trough") else yb,
+                    events,
+                    rel_height=0.25,
+                )
+
+                width25 = np.mean(results25[0]) * dt
+                width50 = np.mean(results50[0]) * dt
+                width75 = np.mean(results75[0]) * dt
+            else:
+                width25 = np.nan
+                width50 = np.nan
+                width75 = np.nan
+
+            m["peak_width25_s"] = width25
+            m["peak_width50_s"] = width50
+            m["peak_width75_s"] = width75
 
             rows.append(dict(
                 location=loc,
