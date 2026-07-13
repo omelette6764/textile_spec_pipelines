@@ -64,6 +64,15 @@
 #     outputs/full_eff_mas_csv_plots/metrics_pct.csv \
 #     --outdir outputs/out_test_effortful_swallow_fail_6_23_26/analysis
 
+#run metrics_pct containing metrics on ALL 100 eff and 100 mas trials and csv file for the ~80 failed eff trials,
+# and csv files for the ~120 failed masako trials:
+# python3 scripts/analyze_metrics.py \
+#     --metrics \
+#     outputs/out_test_effortful_swallow_fail_6_23_26/metrics_pct_effortful_swallow_fail_6_23_26.csv \
+#     outputs/full_eff_mas_csv_plots/metrics_pct.csv \
+#     outputs/out_test_masako_swallow_fails/metrics_pct_masako_swallow_fails.csv \
+#     --outdir outputs/out_test_effortful_swallow_fail_6_23_26/analysis
+
 
 import pandas as pd
 import numpy as np
@@ -355,6 +364,35 @@ plt.tight_layout()
 
 plt.savefig(outdir / "boxplot_fwhm_by_activity.png", dpi=150)
 plt.close()
+
+metric_specs = [
+    ("amplitude_pct", "amplitude", "Amplitude (%)"),
+    ("auc_pct", "auc", "AUC (%·s)"),
+    ("fwhm_seconds", "fwhm", "FWHM (s)"),
+]
+
+for activity_name in ["effortful", "masako"]:
+    activity_df = feature_df[feature_df["activity"] == activity_name].copy()
+    if activity_df["pass_fail"].dropna().nunique() < 2:
+        print(f"Skipping pass/fail boxplots for {activity_name}: need both pass and fail labels.")
+        continue
+
+    for metric_col, metric_slug, metric_label in metric_specs:
+        plt.figure(figsize=(8, 6))
+        activity_df.boxplot(
+            column=metric_col,
+            by="pass_fail"
+        )
+        plt.ylabel(metric_label)
+        plt.title(f"{metric_label.split(' (')[0]} by Pass/Fail ({activity_name.title()})")
+        plt.suptitle("")
+        plt.xlabel("Pass/Fail")
+        plt.tight_layout()
+        plt.savefig(
+            outdir / f"boxplot_{metric_slug}_by_pass_fail_{activity_name}.png",
+            dpi=150,
+        )
+        plt.close()
 
 
 features = [
