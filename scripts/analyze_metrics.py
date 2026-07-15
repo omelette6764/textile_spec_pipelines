@@ -74,6 +74,13 @@
 #     --outdir outputs/out_test_effortful_swallow_fail_6_23_26/analysis
 
 
+# python3 scripts/analyze_metrics.py \
+#     --metrics \
+#     outputs/out_test_effortful_swallow_fail_6_23_26/metrics_pct_effortful_swallow_fail_6_23_26.csv \
+#     outputs/full_eff_mas_csv_plots/metrics_pct.csv \
+#     outputs/out_test_masako_swallow_fails/metrics_pct_masako_swallow_fails.csv \
+#     --outdir outputs/tmp2_verify_boxplots
+
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
