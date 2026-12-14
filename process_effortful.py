@@ -94,12 +94,14 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
     On normalized (Δ%) signal:
       - baseline%, amplitude%, t_peak_idx, AUC% (≥0), FWHM (samples & seconds)
       - n_humps = number of events (peaks or troughs depending on mode)
-      - mean_inter_gulp_s, mean_time_to_peak_s, mean_time_to_dip_s
+      - mean_inter_gulp_s, descent time, and recovery time
 
         mode:
             'peaks'       -> detect upward humps (default for non-water tasks)
             'troughs'     -> detect downward gulps (effortful/masako)
             'troughs_water' -> detect smaller/closer troughs typical of 3oz water trials
+
+    Descent and recovery are measured to crossings of one baseline-noise standard deviation.
     """
     n = len(y_pct)
     if n == 0:
@@ -120,6 +122,7 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
     b_len = max(20, int(0.1 * n))
     baseline_pct = float(np.nanmedian(y_pct[:b_len]))
     yb = y_pct - baseline_pct
+    baseline_std = float(np.nanstd(yb[:b_len])) if np.isfinite(np.nanstd(yb[:b_len])) else 0.0
 
     std = np.nanstd(yb) if np.isfinite(np.nanstd(yb)) else 0.0
 
@@ -149,15 +152,6 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
             distance=int(0.6 / dt) if dt > 0 else 3,
         )
 
-    # We still detect troughs for boundary timing (even in peak mode)
-    # Use a more permissive trough detector for boundary timing when in water mode
-    trough_prom = (std * 0.4) if (mode == "troughs_water" and std > 0) else (std * 1.0 if std > 0 else 0.0)
-    troughs, _ = find_peaks(
-        -yb,
-        prominence=trough_prom,
-        distance=int(0.6 / dt) if dt > 0 else 3,
-    )
-
     # --- amplitude and AUC overall (same definition as before) ---
     amplitude_pct = float(np.nanmax(yb)) if np.isfinite(np.nanmax(yb)) else np.nan
     t_peak_idx = int(np.nanargmax(yb)) if np.isfinite(amplitude_pct) else np.nan
@@ -176,22 +170,49 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
     inter_gulp_times = []
     time_to_peak = []
     time_to_dip = []
+    event_signal = -yb if mode.startswith("trough") else yb
+    baseline_threshold = baseline_std
 
     if n_humps > 0:
-        for ev in events:
-            # start of hump = last trough before the event
-            prev_tr = troughs[troughs < ev]
-            next_tr = troughs[troughs > ev]
-            t_start = prev_tr[-1] if len(prev_tr) else 0
-            t_end = next_tr[0] if len(next_tr) else n - 1
-            time_to_peak.append((ev - t_start) * dt)
-            time_to_dip.append((t_end - ev) * dt)
+        for event_number, ev in enumerate(events, start=1):
+            left = 0 if event_number == 1 else (int(events[event_number - 2]) + int(ev) + 1) // 2
+            right = n if event_number == len(events) else (int(ev) + int(events[event_number]) + 1) // 2
+            onset_idx = np.nan
+            offset_idx = np.nan
+
+            if np.isfinite(event_signal[ev]) and event_signal[ev] > baseline_threshold:
+                active_start = int(ev)
+                while (
+                    active_start > left
+                    and np.isfinite(event_signal[active_start - 1])
+                    and event_signal[active_start - 1] > baseline_threshold
+                ):
+                    active_start -= 1
+                if active_start > left and np.isfinite(event_signal[active_start - 1]):
+                    below, above = active_start - 1, active_start
+                    y0, y1 = event_signal[below], event_signal[above]
+                    onset_idx = below + (baseline_threshold - y0) / (y1 - y0)
+
+                active_end = int(ev)
+                while (
+                    active_end + 1 < right
+                    and np.isfinite(event_signal[active_end + 1])
+                    and event_signal[active_end + 1] > baseline_threshold
+                ):
+                    active_end += 1
+                if active_end + 1 < right and np.isfinite(event_signal[active_end + 1]):
+                    y0, y1 = event_signal[active_end], event_signal[active_end + 1]
+                    offset_idx = active_end + (baseline_threshold - y0) / (y1 - y0)
+
+            time_to_peak.append((int(ev) - onset_idx) * dt if np.isfinite(onset_idx) else np.nan)
+            time_to_dip.append((offset_idx - int(ev)) * dt if np.isfinite(offset_idx) else np.nan)
+
         if len(events) >= 2:
             inter_gulp_times = np.diff(events) * dt
 
-    mean_inter_gulp_s = np.nanmean(inter_gulp_times) if len(inter_gulp_times) else np.nan
-    mean_time_to_peak_s = np.nanmean(time_to_peak) if len(time_to_peak) else np.nan
-    mean_time_to_dip_s = np.nanmean(time_to_dip) if len(time_to_dip) else np.nan
+    mean_inter_gulp_s = float(np.nanmean(inter_gulp_times)) if len(inter_gulp_times) else np.nan
+    mean_time_to_peak_s = float(np.nanmean(time_to_peak)) if np.isfinite(time_to_peak).any() else np.nan
+    mean_time_to_dip_s = float(np.nanmean(time_to_dip)) if np.isfinite(time_to_dip).any() else np.nan
 
     return dict(
         baseline_pct=baseline_pct,

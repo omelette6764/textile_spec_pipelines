@@ -165,7 +165,7 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
     On normalized (Δ%) signal:
       - baseline%, event amplitude/depth, t_peak_idx, event AUC, and event FWHM
       - n_humps = number of events (peaks or troughs depending on mode)
-      - mean_inter_gulp_s, mean_time_to_peak_s, mean_time_to_dip_s
+      - mean_inter_gulp_s, descent time, and recovery time
 
         mode:
             'peaks'       -> detect upward humps (default for non-water tasks)
@@ -173,7 +173,8 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
             'troughs_water' -> detect smaller/closer troughs typical of 3oz water trials
 
     Segment-level amplitude is the largest event amplitude/depth, AUC is the
-    sum of event areas, and FWHM is the mean event width.
+    sum of event areas, and FWHM is the mean event width. Descent and recovery
+    are measured to crossings of one baseline-noise standard deviation.
     """
     n = len(y_pct)
     if n == 0:
@@ -197,6 +198,7 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
     b_len = max(20, int(0.1 * n))
     baseline_pct = _safe_nanmedian(y_pct[:b_len])
     yb = y_pct - baseline_pct
+    baseline_std = _safe_nanstd(yb[:b_len])
     signal_std = _safe_nanstd(yb)
     signal_mean = _safe_nanmean(yb)
     signal_rms = np.sqrt(_safe_nanmean(yb**2)) if np.isfinite(signal_mean) else np.nan
@@ -234,17 +236,11 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
             distance=int(0.6 / dt) if dt > 0 else 3,
         )
 
-    # We still detect troughs for boundary timing (even in peak mode)
-    # Use a more permissive trough detector for boundary timing when in water mode
-    trough_prom = (std * 0.4) if (mode == "troughs_water" and std > 0) else (std * 1.0 if std > 0 else 0.0)
-    troughs, _ = find_peaks(
-        -yb,
-        prominence=trough_prom,
-        distance=int(0.6 / dt) if dt > 0 else 3,
-    )
-
     event_signal = -yb if mode.startswith("trough") else yb
+    baseline_threshold = baseline_std  # Onset/offset is where the trace leaves one baseline SD.
     event_metrics = []
+    time_to_peak = []
+    time_to_dip = []
     for event_number, event in enumerate(events, start=1):
         left = 0 if event_number == 1 else (int(events[event_number - 2]) + int(event) + 1) // 2
         right = n if event_number == len(events) else (int(event) + int(events[event_number]) + 1) // 2
@@ -256,6 +252,38 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
         extremum_offset = int(finite_offsets[np.argmax(window[finite_offsets])])
         extremum_idx = left + extremum_offset
         event_depth = float(event_signal[extremum_idx])
+
+        onset_idx = np.nan
+        offset_idx = np.nan
+        if event_signal[extremum_idx] > baseline_threshold:
+            active_start = extremum_idx
+            while (
+                active_start > left
+                and np.isfinite(event_signal[active_start - 1])
+                and event_signal[active_start - 1] > baseline_threshold
+            ):
+                active_start -= 1
+            if active_start > left and np.isfinite(event_signal[active_start - 1]):
+                below, above = active_start - 1, active_start
+                y0, y1 = event_signal[below], event_signal[above]
+                onset_idx = below + (baseline_threshold - y0) / (y1 - y0)
+
+            active_end = extremum_idx
+            while (
+                active_end + 1 < right
+                and np.isfinite(event_signal[active_end + 1])
+                and event_signal[active_end + 1] > baseline_threshold
+            ):
+                active_end += 1
+            if active_end + 1 < right and np.isfinite(event_signal[active_end + 1]):
+                y0, y1 = event_signal[active_end], event_signal[active_end + 1]
+                offset_idx = active_end + (baseline_threshold - y0) / (y1 - y0)
+
+        descent_s = (extremum_idx - onset_idx) * dt if np.isfinite(onset_idx) else np.nan
+        recovery_s = (offset_idx - extremum_idx) * dt if np.isfinite(offset_idx) else np.nan
+        time_to_peak.append(descent_s)
+        time_to_dip.append(recovery_s)
+
         half_depth = event_depth / 2.0
         area = float(np.nansum(np.maximum(window, 0.0))) * dt
 
@@ -284,6 +312,11 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
             "event_idx": extremum_idx,
             "window_start_idx": left,
             "window_end_idx": right - 1,
+            "baseline_sd_pct": baseline_std,
+            "onset_idx": onset_idx,
+            "offset_idx": offset_idx,
+            "descent_time_s": descent_s,
+            "recovery_time_s": recovery_s,
             "event_depth_pct": event_depth,
             "event_auc_pct": area,
             "event_fwhm_samples": max(0.0, right_crossing - left_crossing),
@@ -301,24 +334,12 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
     # --- per-event timing metrics ---
     n_humps = len(events)
     inter_gulp_times = []
-    time_to_peak = []
-    time_to_dip = []
+    if n_humps >= 2:
+        inter_gulp_times = np.diff(events) * dt
 
-    if n_humps > 0:
-        for ev in events:
-            # start of hump = last trough before the event
-            prev_tr = troughs[troughs < ev]
-            next_tr = troughs[troughs > ev]
-            t_start = prev_tr[-1] if len(prev_tr) else 0
-            t_end = next_tr[0] if len(next_tr) else n - 1
-            time_to_peak.append((ev - t_start) * dt)
-            time_to_dip.append((t_end - ev) * dt)
-        if len(events) >= 2:
-            inter_gulp_times = np.diff(events) * dt
-
-    mean_inter_gulp_s = np.nanmean(inter_gulp_times) if len(inter_gulp_times) else np.nan
-    mean_time_to_peak_s = np.nanmean(time_to_peak) if len(time_to_peak) else np.nan
-    mean_time_to_dip_s = np.nanmean(time_to_dip) if len(time_to_dip) else np.nan
+    mean_inter_gulp_s = _safe_nanmean(inter_gulp_times)
+    mean_time_to_peak_s = _safe_nanmean(time_to_peak)
+    mean_time_to_dip_s = _safe_nanmean(time_to_dip)
 
     # --- symmetry index ---
     if (
@@ -869,6 +890,8 @@ def main():
     event_metrics_columns = [
         "location", "gulp", "channel", "mode", "n_samples",
         "event_index", "event_idx", "window_start_idx", "window_end_idx",
+        "baseline_sd_pct", "onset_idx", "offset_idx",
+        "descent_time_s", "recovery_time_s",
         "event_depth_pct", "event_auc_pct", "event_fwhm_samples",
         "event_fwhm_seconds",
     ]
