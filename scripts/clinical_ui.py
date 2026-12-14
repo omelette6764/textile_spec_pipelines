@@ -222,7 +222,7 @@ def main():
     ap.add_argument("--location", default="first right")
     ap.add_argument("--trial", default="3oz water (3)")
     ap.add_argument("--out", default="clinical_ui_mockup.png")
-    ap.add_argument("--fs", type=float, default=30.0)
+    ap.add_argument("--fs", type=float, default=50.0)
 
     # Trough detection settings (match current figure defaults)
     ap.add_argument("--rolling_median_s", type=float, default=7.0)

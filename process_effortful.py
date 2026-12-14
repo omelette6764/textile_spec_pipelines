@@ -1,19 +1,19 @@
 # process_effortful.py
 # Usage:
 #   pip install pandas numpy scipy pywavelets matplotlib
-#   python process_effortful.py --csv "BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_clean_effortful
-#   python process_effortful.py --csv "BTVIZ_2025-11-05_bm_fr_effortf_and_masako_no_head_tilt.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_clean_bm_fr_effortf_and_masako_no_head_tilt
-#   python process_effortful.py --csv "BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_clean_TEST_effortful_after_modifying_for_no_head_tilting_file
+#   python process_effortful.py --csv "BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_clean_effortful
+#   python process_effortful.py --csv "BTVIZ_2025-11-05_bm_fr_effortf_and_masako_no_head_tilt.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_clean_bm_fr_effortf_and_masako_no_head_tilt
+#   python process_effortful.py --csv "BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_clean_TEST_effortful_after_modifying_for_no_head_tilting_file
 
-#   python process_effortful.py --csv "BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_30_masako_effortful_5_18_26
-#   python process_effortful.py --csv "BTVIZ_2026-05-19_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_10_water_5_19_26
-#   python process_effortful.py --csv "BTVIZ_2026-05-20_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_10_water_5_20_26
+#   python process_effortful.py --csv "BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_30_masako_effortful_5_18_26
+#   python process_effortful.py --csv "BTVIZ_2026-05-19_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_10_water_5_19_26
+#   python process_effortful.py --csv "BTVIZ_2026-05-20_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_10_water_5_20_26
 
-#   python process_effortful.py --csv "BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_30_masako_effortful_5_27_26
-#   python process_effortful.py --csv "BTVIZ_2026-05-28_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_10_water_5_28_26
-#   python process_effortful.py --csv "BTVIZ_2026-06-05_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_test_10_water_6_5_26
+#   python process_effortful.py --csv "BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_30_masako_effortful_5_27_26
+#   python process_effortful.py --csv "BTVIZ_2026-05-28_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_10_water_5_28_26
+#   python process_effortful.py --csv "BTVIZ_2026-06-05_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_test_10_water_6_5_26
 # Options:
-#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_clean
+#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_clean
 
 import argparse, re
 from pathlib import Path
@@ -215,7 +215,7 @@ def main():
     ap.add_argument("--wavelet", default="db2")
     ap.add_argument("--level", type=int, default=3)
     ap.add_argument("--zero-levels", default="1,2,3", help="Comma list, e.g. 1,2,3 or 2,3")
-    ap.add_argument("--sample-rate", type=float, default=30.0, help="Hz (for AUC/FWHM in seconds)")
+    ap.add_argument("--sample-rate", type=float, default=50.0, help="Hz (for time-based metrics and event spacing)")
     ap.add_argument(
         "--plot-channels",
         action="store_true",
@@ -439,6 +439,7 @@ def main():
     # Build monotonic local time per segment when plotting; metrics use dt=1/fs
     fs = float(args.sample_rate)
     dt = 1.0 / fs
+    print(f"Using sample rate: {fs:g} Hz (dt={dt:g} s; 0.6 s event gap={0.6 * fs:g} samples)")
 
     # Helper: pick mode based on gulp label
     # === CHANGED: this is how we choose peaks vs troughs ===

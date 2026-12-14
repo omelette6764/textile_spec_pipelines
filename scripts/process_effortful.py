@@ -1,37 +1,37 @@
 # process_effortful.py
 # Usage:
 #   pip install pandas numpy scipy pywavelets matplotlib
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_clean_effortful
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-05_bm_fr_effortf_and_masako_no_head_tilt.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_clean_bm_fr_effortf_and_masako_no_head_tilt
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_clean_TEST_effortful_after_modifying_for_no_head_tilting_file
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_clean_effortful
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-05_bm_fr_effortf_and_masako_no_head_tilt.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_clean_bm_fr_effortf_and_masako_no_head_tilt
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2025-11-03_effortful_swallow_and_masako_maneuver_and_water.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_clean_TEST_effortful_after_modifying_for_no_head_tilting_file
 
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_30_masako_effortful_5_18_26
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-19_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_10_water_5_19_26
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-20_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_10_water_5_20_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_30_masako_effortful_5_18_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-19_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_10_water_5_19_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-20_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_10_water_5_20_26
 
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_30_masako_effortful_5_27_26
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-28_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_10_water_5_28_26
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-06-05_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_10_water_6_5_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_30_masako_effortful_5_27_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-28_3oz_water_first_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_10_water_5_28_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-06-05_3oz_water_second_5.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_10_water_6_5_26
 
-#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-06-15_effortful_and_masako_40_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_40_masako_effortful_6_15_26
+#   python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-06-15_effortful_and_masako_40_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_40_masako_effortful_6_15_26
 
 #include/exclude CLI options:
 
-# python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_30_masako_effortful_5_18_26 --exclude-gulps "effortful swallow 13"
+# python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_30_masako_effortful_5_18_26 --exclude-gulps "effortful swallow 13"
 
 #to run ALL raw data csv files at once and generate ALL figures associated with all data files:
-# python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" "BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" "BTVIZ_2026-06-15_effortful_and_masako_40_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_test_30_masako_effortful_5_18_26 --exclude-gulps "effortful swallow 13"
+# python scripts/process_effortful.py --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" "BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" "BTVIZ_2026-06-15_effortful_and_masako_40_each.csv" --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_test_30_masako_effortful_5_18_26 --exclude-gulps "effortful swallow 13"
 
 # python scripts/process_effortful.py \
 #   --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv" \
 #         raw_data/"BTVIZ_2026-05-27_effortful_and_masako_30_each.csv" \
 #         raw_data/"BTVIZ_2026-06-15_effortful_and_masako_40_each.csv" \
 #   --denoise --wavelet db2 --level 3 --zero-levels 1,2,3 \
-#   --sample-rate 30 \
+#   --sample-rate 50 \
 #   --out outputs/full_eff_mas_csv_plots \
 #   --exclude-gulps "effortful swallow 13,effortful swallow 23"
 
-# python scripts/process_effortful.py   --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv"         raw_data/"BTVIZ_2026-05-27_effortful_and_masako_30_each.csv"         raw_data/"BTVIZ_2026-06-15_effortful_and_masako_40_each.csv"   --denoise --wavelet db2 --level 3 --zero-levels 1,2,3   --sample-rate 30   --out outputs/full_eff_mas_csv_plots   --exclude-gulps "effortful swallow 13,effortful swallow 23,effortful swallow 68,effortful swallow 98"
+# python scripts/process_effortful.py   --csv raw_data/"BTVIZ_2026-05-18_masako_and_efforful_30_each(BTVIZ_2026-05-18_masako_and_eff).csv"         raw_data/"BTVIZ_2026-05-27_effortful_and_masako_30_each.csv"         raw_data/"BTVIZ_2026-06-15_effortful_and_masako_40_each.csv"   --denoise --wavelet db2 --level 3 --zero-levels 1,2,3   --sample-rate 50   --out outputs/full_eff_mas_csv_plots   --exclude-gulps "effortful swallow 13,effortful swallow 23,effortful swallow 68,effortful swallow 98"
 
 
 #failed trials:
@@ -43,7 +43,7 @@
 #   --wavelet db2 \
 #   --level 3 \
 #   --zero-levels 1,2,3 \
-#   --sample-rate 30 \
+#   --sample-rate 50 \
 #   --out outputs/out_test_effortful_swallow_fail_6_23_26
 
 # cd /workspaces/textile_spec_pipelines
@@ -54,12 +54,12 @@
 #   --wavelet db2 \
 #   --level 3 \
 #   --zero-levels 1,2,3 \
-#   --sample-rate 30 \
+#   --sample-rate 50 \
 #   --out outputs/out_test_masako_swallow_fails
 
 
 # Options:
-#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out outputs/out_clean
+#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out outputs/out_clean
 
 import argparse, re
 from pathlib import Path
@@ -160,10 +160,10 @@ def normalize_percent(y):
 
 
 # === CHANGED: seg_metrics now supports mode='peaks', 'troughs', and 'troughs_water' ===
-def seg_metrics(y_pct, dt=1.0, mode="peaks"):
+def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
     """
     On normalized (Δ%) signal:
-      - baseline%, amplitude%, t_peak_idx, AUC% (≥0), FWHM (samples & seconds)
+      - baseline%, event amplitude/depth, t_peak_idx, event AUC, and event FWHM
       - n_humps = number of events (peaks or troughs depending on mode)
       - mean_inter_gulp_s, mean_time_to_peak_s, mean_time_to_dip_s
 
@@ -171,10 +171,13 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
             'peaks'       -> detect upward humps (default for non-water tasks)
             'troughs'     -> detect downward gulps (effortful/masako)
             'troughs_water' -> detect smaller/closer troughs typical of 3oz water trials
+
+    Segment-level amplitude is the largest event amplitude/depth, AUC is the
+    sum of event areas, and FWHM is the mean event width.
     """
     n = len(y_pct)
     if n == 0:
-        return dict(
+        result = dict(
             baseline_pct=np.nan,
             amplitude_pct=np.nan,
             t_peak_idx=np.nan,
@@ -186,6 +189,9 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
             mean_time_to_peak_s=np.nan,
             mean_time_to_dip_s=np.nan,
         )
+        if include_event_metrics:
+            result["event_metrics"] = []
+        return result
 
     # --- baseline and amplitude calculations ---
     b_len = max(20, int(0.1 * n))
@@ -237,22 +243,60 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
         distance=int(0.6 / dt) if dt > 0 else 3,
     )
 
-    # --- amplitude and AUC overall (same definition as before) ---
-    amplitude_pct = _safe_nanmax(yb)
-    if np.isfinite(amplitude_pct):
-        finite_idx = np.where(np.isfinite(yb))[0]
-        t_peak_idx = int(finite_idx[np.argmax(yb[finite_idx])]) if finite_idx.size else np.nan
-    else:
-        t_peak_idx = np.nan
-    auc_pct = float(np.nansum(np.maximum(yb, 0.0))) * dt  # %·s if dt in seconds
+    event_signal = -yb if mode.startswith("trough") else yb
+    event_metrics = []
+    for event_number, event in enumerate(events, start=1):
+        left = 0 if event_number == 1 else (int(events[event_number - 2]) + int(event) + 1) // 2
+        right = n if event_number == len(events) else (int(event) + int(events[event_number]) + 1) // 2
+        window = event_signal[left:right]
+        finite_offsets = np.flatnonzero(np.isfinite(window))
+        if finite_offsets.size == 0:
+            continue
 
-    # --- FWHM overall calculation (same as before) ---
-    if np.isfinite(amplitude_pct) and amplitude_pct > 0:
-        half = amplitude_pct / 2.0
-        idx = np.where(yb >= half)[0]
-        fwhm_samples = float(idx[-1] - idx[0] + 1) if len(idx) >= 2 else np.nan
-    else:
-        fwhm_samples = np.nan
+        extremum_offset = int(finite_offsets[np.argmax(window[finite_offsets])])
+        extremum_idx = left + extremum_offset
+        event_depth = float(event_signal[extremum_idx])
+        half_depth = event_depth / 2.0
+        area = float(np.nansum(np.maximum(window, 0.0))) * dt
+
+        width_start = extremum_idx
+        while width_start > left and np.isfinite(event_signal[width_start - 1]) and event_signal[width_start - 1] >= half_depth:
+            width_start -= 1
+        if width_start > left:
+            x0, x1 = width_start - 1, width_start
+            y0, y1 = event_signal[x0], event_signal[x1]
+            left_crossing = x0 + (half_depth - y0) / (y1 - y0)
+        else:
+            left_crossing = float(left)
+
+        width_end = extremum_idx
+        while width_end + 1 < right and np.isfinite(event_signal[width_end + 1]) and event_signal[width_end + 1] >= half_depth:
+            width_end += 1
+        if width_end + 1 < right:
+            x0, x1 = width_end, width_end + 1
+            y0, y1 = event_signal[x0], event_signal[x1]
+            right_crossing = x0 + (half_depth - y0) / (y1 - y0)
+        else:
+            right_crossing = float(right - 1)
+
+        event_metrics.append({
+            "event_index": event_number,
+            "event_idx": extremum_idx,
+            "window_start_idx": left,
+            "window_end_idx": right - 1,
+            "event_depth_pct": event_depth,
+            "event_auc_pct": area,
+            "event_fwhm_samples": max(0.0, right_crossing - left_crossing),
+        })
+
+    amplitude_pct = max((item["event_depth_pct"] for item in event_metrics), default=np.nan)
+    t_peak_idx = (
+        next(item["event_idx"] for item in event_metrics if item["event_depth_pct"] == amplitude_pct)
+        if event_metrics else np.nan
+    )
+    auc_pct = sum(item["event_auc_pct"] for item in event_metrics)
+    event_widths = [item["event_fwhm_samples"] for item in event_metrics]
+    fwhm_samples = float(np.mean(event_widths)) if event_widths else np.nan
 
     # --- per-event timing metrics ---
     n_humps = len(events)
@@ -302,7 +346,7 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
         recovery_slope = np.nan
         
 
-    return dict(
+    result = dict(
         baseline_pct=baseline_pct,
         amplitude_pct=amplitude_pct,
         t_peak_idx=t_peak_idx,
@@ -321,6 +365,9 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks"):
         signal_mean=signal_mean,
         symmetry_index=symmetry_index,
     )
+    if include_event_metrics:
+        result["event_metrics"] = event_metrics
+    return result
 
 
 def main():
@@ -331,7 +378,7 @@ def main():
     ap.add_argument("--wavelet", default="db2")
     ap.add_argument("--level", type=int, default=3)
     ap.add_argument("--zero-levels", default="1,2,3", help="Comma list, e.g. 1,2,3 or 2,3")
-    ap.add_argument("--sample-rate", type=float, default=30.0, help="Hz (for AUC/FWHM in seconds)")
+    ap.add_argument("--sample-rate", type=float, default=50.0, help="Hz (for time-based metrics and event spacing)")
     ap.add_argument(
         "--plot-channels",
         action="store_true",
@@ -601,6 +648,7 @@ def main():
     # Build monotonic local time per segment when plotting; metrics use dt=1/fs
     fs = float(args.sample_rate)
     dt = 1.0 / fs
+    print(f"Using sample rate: {fs:g} Hz (dt={dt:g} s; 0.6 s event gap={0.6 * fs:g} samples)")
 
     # Helper: pick mode based on gulp label
     # === CHANGED: this is how we choose peaks vs troughs ===
@@ -652,6 +700,7 @@ def main():
 
     # === Compute per-segment metrics (mean across channels + channel-wise) ===
     rows = []
+    event_rows = []
     locations = [
         v
         for v in ["top middle", "bottom middle", "first right", "first left", "second right", "second left"]
@@ -677,17 +726,39 @@ def main():
             Y = seg[channel_cols].to_numpy(float)
             ymean = np.nanmean(Y, axis=1)
             ymean_pct, _ = normalize_percent(ymean)
-            m = seg_metrics(ymean_pct, dt=dt, mode=mode)
+            m_mean = seg_metrics(ymean_pct, dt=dt, mode=mode, include_event_metrics=True)
+            for event in m_mean.pop("event_metrics"):
+                event_rows.append({
+                    "location": loc,
+                    "gulp": g,
+                    "channel": "mean",
+                    "mode": mode,
+                    "n_samples": len(seg),
+                    **event,
+                    "event_fwhm_seconds": event["event_fwhm_samples"] * dt,
+                })
 
             channel_amplitudes = []
+            channel_metrics = []
 
             for i in range(Y.shape[1]):
 
                 ypc, _ = normalize_percent(Y[:, i])
 
-                m = seg_metrics(ypc, dt=dt, mode=mode)
+                m_ch = seg_metrics(ypc, dt=dt, mode=mode, include_event_metrics=True)
+                for event in m_ch.pop("event_metrics"):
+                    event_rows.append({
+                        "location": loc,
+                        "gulp": g,
+                        "channel": channel_cols[i],
+                        "mode": mode,
+                        "n_samples": len(seg),
+                        **event,
+                        "event_fwhm_seconds": event["event_fwhm_samples"] * dt,
+                    })
 
-                channel_amplitudes.append(m["amplitude_pct"])
+                channel_amplitudes.append(m_ch["amplitude_pct"])
+                channel_metrics.append(m_ch)
                 
             channel_variance = np.var(channel_amplitudes)
 
@@ -734,12 +805,6 @@ def main():
                     rel_height=0.75,
                 )
 
-                results50 = peak_widths(
-                    -yb if mode.startswith("trough") else yb,
-                    events,
-                    rel_height=0.50,
-                )
-
                 results75 = peak_widths(
                     -yb if mode.startswith("trough") else yb,
                     events,
@@ -747,16 +812,16 @@ def main():
                 )
 
                 width25 = np.mean(results25[0]) * dt
-                width50 = np.mean(results50[0]) * dt
+                width50 = m_mean["fwhm_seconds"]
                 width75 = np.mean(results75[0]) * dt
             else:
                 width25 = np.nan
                 width50 = np.nan
                 width75 = np.nan
 
-            m["peak_width25_s"] = width25
-            m["peak_width50_s"] = width50
-            m["peak_width75_s"] = width75
+            m_mean["peak_width25_s"] = width25
+            m_mean["peak_width50_s"] = width50
+            m_mean["peak_width75_s"] = width75
 
             rows.append(dict(
                 location=loc,
@@ -767,14 +832,12 @@ def main():
                 n=len(seg),
                 mode=mode,
                 pass_fail=seg["pass_fail"].iloc[0],
-                **m
+                **m_mean
             ))
 
 
             # channel-wise too
-            for i, cname in enumerate(channel_cols):
-                ypc, _ = normalize_percent(Y[:, i])
-                m_ch = seg_metrics(ypc, dt=dt, mode=mode)
+            for cname, m_ch in zip(channel_cols, channel_metrics):
                 rows.append(dict(location=loc, gulp=g, channel=cname, n=len(seg), mode=mode, **m_ch))
 
     if not rows:
@@ -801,6 +864,15 @@ def main():
         lambda row: consensus_dict.get((row['location'], row['gulp']), np.nan),
         axis=1
     )
+
+    event_metrics_path = outdir / suffixed_name("event_metrics", "csv")
+    event_metrics_columns = [
+        "location", "gulp", "channel", "mode", "n_samples",
+        "event_index", "event_idx", "window_start_idx", "window_end_idx",
+        "event_depth_pct", "event_auc_pct", "event_fwhm_samples",
+        "event_fwhm_seconds",
+    ]
+    pd.DataFrame(event_rows, columns=event_metrics_columns).to_csv(event_metrics_path, index=False)
 
     # gives me a warning if my file is still open/can't be accessed
     csv_path = outdir / suffixed_name("metrics_pct", "csv")
@@ -1105,11 +1177,6 @@ def main():
                 mean_prominence = np.nan
                 max_prominence = np.nan
                 std_prominence = np.nan
-
-           
-            m["peak_width25_s"] = width25
-            m["peak_width50_s"] = width50
-            m["peak_width75_s"] = width75
 
             # Get trough boundaries for each event (use more permissive trough detection for water)
             troughs_prom = (std * 0.4) if (mode == "troughs_water" and std > 0) else (std * 1.0 if std > 0 else 0.0)

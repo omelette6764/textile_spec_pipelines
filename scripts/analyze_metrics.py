@@ -895,7 +895,9 @@ def evaluate_activity_pass_fail(activity_name: str):
     )
     rf_act.fit(X_train_a, y_train_a)
     y_pred_a = rf_act.predict(X_test_a)
-    y_proba_a = rf_act.predict_proba(X_test_a)[:, 1]
+    positive_label = "fail"
+    positive_class_index = list(rf_act.classes_).index(positive_label)
+    y_proba_a = rf_act.predict_proba(X_test_a)[:, positive_class_index]
 
     print(f"\nClassification Report for {activity_name} pass/fail:")
     print(classification_report(y_test_a, y_pred_a))
@@ -927,7 +929,7 @@ def evaluate_activity_pass_fail(activity_name: str):
 
     from sklearn.metrics import roc_curve, auc
 
-    fpr_a, tpr_a, _ = roc_curve(y_test_a, y_proba_a, pos_label="fail")
+    fpr_a, tpr_a, _ = roc_curve(y_test_a, y_proba_a, pos_label=positive_label)
     roc_auc_a = auc(fpr_a, tpr_a)
 
     plt.figure(figsize=(6,6))

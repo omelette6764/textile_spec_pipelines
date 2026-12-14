@@ -3,7 +3,7 @@
 #   pip install pandas numpy scipy pywt matplotlib
 #   python process_spectraderma.py --csv "yale_study_protocol_data_bottommiddle_firstright_firstleft.csv" --denoise
 # Options:
-#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 30 --out out_clean
+#   --wavelet db2 --level 3 --zero-levels 1,2,3 --sample-rate 50 --out out_clean
 
 import argparse, re
 from pathlib import Path
@@ -104,7 +104,7 @@ def main():
     ap.add_argument("--wavelet", default="db2")
     ap.add_argument("--level", type=int, default=3)
     ap.add_argument("--zero-levels", default="1,2,3", help="Comma list, e.g. 1,2,3 or 2,3")
-    ap.add_argument("--sample-rate", type=float, default=30.0, help="Hz (for AUC/FWHM in seconds)")
+    ap.add_argument("--sample-rate", type=float, default=50.0, help="Hz (for time-based metrics)")
     ap.add_argument("--plot-channels", action="store_true",
                 help="Generate per-(location,gulp) plots with all 6 channels (uses denoised signals if --denoise is set)")
     ap.add_argument("--plot-channels-mode", default="raw", choices=["raw","norm"],
@@ -148,6 +148,7 @@ def main():
 
     # Build monotonic local time per segment when plotting; metrics use dt=1/fs
     fs = float(args.sample_rate); dt = 1.0/fs
+    print(f"Using sample rate: {fs:g} Hz (dt={dt:g} s)")
 
     # === Compute per-segment metrics (mean across channels + channel-wise) ===
     rows = []
