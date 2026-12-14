@@ -147,6 +147,16 @@ def _safe_nanmax(values):
     return float(np.max(finite)) if finite.size > 0 else np.nan
 
 
+FIXED_WINDOW_HALF_WIDTH_S = 3.0
+FIXED_WINDOW_FEATURES = (
+    "fixed_window_amplitude_pct",
+    "fixed_window_auc_pct",
+    "fixed_window_fwhm_samples",
+    "fixed_window_fwhm_seconds",
+    "fixed_window_n_humps",
+)
+
+
 def normalize_percent(y):
     """Δ% = 100*(y - baseline)/baseline, baseline = median of first 10% or 20 samples."""
     n = len(y)
@@ -160,7 +170,13 @@ def normalize_percent(y):
 
 
 # === CHANGED: seg_metrics now supports mode='peaks', 'troughs', and 'troughs_water' ===
-def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
+def seg_metrics(
+    y_pct,
+    dt=1.0,
+    mode="peaks",
+    include_event_metrics=False,
+    compute_fixed_window=True,
+):
     """
     On normalized (Δ%) signal:
       - baseline%, event amplitude/depth, t_peak_idx, event AUC, and event FWHM
@@ -190,6 +206,9 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
             mean_time_to_peak_s=np.nan,
             mean_time_to_dip_s=np.nan,
         )
+        result.update({name: np.nan for name in FIXED_WINDOW_FEATURES})
+        result["fixed_window_half_width_s"] = FIXED_WINDOW_HALF_WIDTH_S
+        result["fixed_window_event_count"] = 0
         if include_event_metrics:
             result["event_metrics"] = []
         return result
@@ -239,6 +258,7 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
     event_signal = -yb if mode.startswith("trough") else yb
     baseline_threshold = baseline_std  # Onset/offset is where the trace leaves one baseline SD.
     event_metrics = []
+    fixed_window_metrics = []
     time_to_peak = []
     time_to_dip = []
     for event_number, event in enumerate(events, start=1):
@@ -284,6 +304,27 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
         time_to_peak.append(descent_s)
         time_to_dip.append(recovery_s)
 
+        half_window_samples = int(round(FIXED_WINDOW_HALF_WIDTH_S / dt)) if dt > 0 else 0
+        fixed_start = extremum_idx - half_window_samples
+        fixed_end = extremum_idx + half_window_samples + 1
+        fixed_values = {name: np.nan for name in FIXED_WINDOW_FEATURES}
+        fixed_complete = fixed_start >= 0 and fixed_end <= n and half_window_samples > 0
+        if fixed_complete and compute_fixed_window:
+            fixed_metrics = seg_metrics(
+                y_pct[fixed_start:fixed_end],
+                dt=dt,
+                mode=mode,
+                compute_fixed_window=False,
+            )
+            fixed_values = {
+                "fixed_window_amplitude_pct": fixed_metrics["amplitude_pct"],
+                "fixed_window_auc_pct": fixed_metrics["auc_pct"],
+                "fixed_window_fwhm_samples": fixed_metrics["fwhm_samples"],
+                "fixed_window_fwhm_seconds": fixed_metrics["fwhm_seconds"],
+                "fixed_window_n_humps": fixed_metrics["n_humps"],
+            }
+            fixed_window_metrics.append(fixed_values)
+
         half_depth = event_depth / 2.0
         area = float(np.nansum(np.maximum(window, 0.0))) * dt
 
@@ -317,6 +358,12 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
             "offset_idx": offset_idx,
             "descent_time_s": descent_s,
             "recovery_time_s": recovery_s,
+            "fixed_window_complete": fixed_complete,
+            "fixed_window_start_idx": fixed_start if fixed_complete else np.nan,
+            "fixed_window_end_idx": fixed_end - 1 if fixed_complete else np.nan,
+            "fixed_window_half_width_s": FIXED_WINDOW_HALF_WIDTH_S,
+            "fixed_window_event_count": int(fixed_complete and compute_fixed_window),
+            **fixed_values,
             "event_depth_pct": event_depth,
             "event_auc_pct": area,
             "event_fwhm_samples": max(0.0, right_crossing - left_crossing),
@@ -386,6 +433,13 @@ def seg_metrics(y_pct, dt=1.0, mode="peaks", include_event_metrics=False):
         signal_mean=signal_mean,
         symmetry_index=symmetry_index,
     )
+    result["fixed_window_half_width_s"] = FIXED_WINDOW_HALF_WIDTH_S
+    result["fixed_window_event_count"] = len(fixed_window_metrics)
+    for feature in FIXED_WINDOW_FEATURES:
+        result[feature] = (
+            _safe_nanmean([window[feature] for window in fixed_window_metrics])
+            if fixed_window_metrics else np.nan
+        )
     if include_event_metrics:
         result["event_metrics"] = event_metrics
     return result
@@ -892,6 +946,9 @@ def main():
         "event_index", "event_idx", "window_start_idx", "window_end_idx",
         "baseline_sd_pct", "onset_idx", "offset_idx",
         "descent_time_s", "recovery_time_s",
+        "fixed_window_complete", "fixed_window_start_idx", "fixed_window_end_idx",
+        "fixed_window_half_width_s", "fixed_window_event_count",
+        *FIXED_WINDOW_FEATURES,
         "event_depth_pct", "event_auc_pct", "event_fwhm_samples",
         "event_fwhm_seconds",
     ]
